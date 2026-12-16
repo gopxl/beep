@@ -77,12 +77,18 @@ func Encode(w io.WriteSeeker, s beep.Streamer, format beep.Format) (err error) {
 		}
 		written += nn
 	}
+	padding := written % 2
+	if padding != 0 {
+		if err := bw.WriteByte(0); err != nil {
+			return err
+		}
+	}
 	if err := bw.Flush(); err != nil {
 		return err
 	}
 
 	// finalize header
-	h.FileSize = int32(44 - 8 + written) // 44-8 is the size of the header without RIFF signature and the length of the RIFF chunk
+	h.FileSize = int32(44 - 8 + written + padding) // 44-8 is the size of the header without RIFF signature and the length of the RIFF chunk
 	h.DataSize = int32(written)
 	if _, err := w.Seek(0, io.SeekStart); err != nil {
 		return err
