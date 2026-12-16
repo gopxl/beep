@@ -1,7 +1,9 @@
 package wav
 
 import (
+	"encoding/binary"
 	"fmt"
+	"io"
 	"math"
 	"testing"
 
@@ -75,6 +77,46 @@ func TestEncode(t *testing.T) {
 		0x00, 0x00, 0x00, 0x00,
 		0x00, 0x00, 0x00, 0x00,
 	}, encoded, "the encoded file isn't formatted as expected")
+}
+
+func TestEncodeDataPadding(t *testing.T) {
+	for _, tc := range []struct {
+		name      string
+		precision int
+		padding   int
+	}{
+		{name: "8-bit PCM", precision: 1, padding: 1},
+		{name: "16-bit PCM", precision: 2, padding: 0},
+		{name: "24-bit PCM", precision: 3, padding: 1},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			const frames = 3
+			format := beep.Format{SampleRate: 44100, NumChannels: 1, Precision: tc.precision}
+			var w writerseeker.WriterSeeker
+			if err := Encode(&w, generators.Silence(frames), format); err != nil {
+				t.Fatal(err)
+			}
+
+			encoded, err := io.ReadAll(w.Reader())
+			if err != nil {
+				t.Fatal(err)
+			}
+			dataSize := frames * format.Width()
+			fileSize := binary.Size(header{}) + dataSize + tc.padding
+			if assert.Len(t, encoded, fileSize) && tc.padding != 0 {
+				assert.Equal(t, byte(0), encoded[len(encoded)-1])
+			}
+			assert.Equal(t, uint32(fileSize-8), binary.LittleEndian.Uint32(encoded[4:8]))
+			assert.Equal(t, uint32(dataSize), binary.LittleEndian.Uint32(encoded[40:44]))
+
+			decoded, _, err := Decode(w.Reader())
+			if err != nil {
+				t.Fatal(err)
+			}
+			assert.Len(t, testtools.Collect(decoded), frames)
+			assert.NoError(t, decoded.Err())
+		})
+	}
 }
 
 func TestEncodeDecodeRoundTrip(t *testing.T) {
