@@ -97,7 +97,7 @@ func (r *Resampler) Stream(samples [][2]float64) (n int, ok bool) {
 		windowEnd := int(wantPos) + len(r.pts)/2 + 1   // (exclusive)
 
 		// Prepare the buffers.
-		for windowEnd > r.off+resamplerSingleBufferSize {
+		for windowEnd > r.off+resamplerSingleBufferSize && r.off+resamplerSingleBufferSize < r.end {
 			// We load into buf1.
 			sn, _ := r.s.Stream(r.buf1)
 			if sn < len(r.buf1) {
