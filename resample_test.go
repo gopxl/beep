@@ -10,7 +10,7 @@ import (
 )
 
 func TestResample(t *testing.T) {
-	for _, numSamples := range []int{8, 100, 500, 1000, 50000} {
+	for _, numSamples := range []int{8, 100, 500, 510, 512, 1000, 1022, 50000} {
 		for _, old := range []beep.SampleRate{100, 2000, 44100, 48000} {
 			for _, new := range []beep.SampleRate{100, 2000, 44100, 48000} {
 				if numSamples/int(old)*int(new) > 1e6 {
