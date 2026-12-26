@@ -28,6 +28,7 @@ var (
 )
 
 // Init initializes audio playback through speaker. Must be called before using this package.
+// The sampleRate must be positive.
 //
 // The bufferSize argument specifies the number of samples of the speaker's buffer. Bigger
 // bufferSize means lower CPU usage and more reliable playback. Lower bufferSize means better
@@ -35,6 +36,10 @@ var (
 func Init(sampleRate beep.SampleRate, bufferSize int) error {
 	if context != nil {
 		return errors.New("speaker cannot be initialized more than once")
+	}
+
+	if sampleRate <= 0 {
+		return errors.New("speaker sample rate must be positive")
 	}
 
 	mixer = beep.Mixer{}
